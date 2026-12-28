@@ -7,7 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdminTable } from "@/components/admin/AdminTable";
 import { DbProduct, DbCategory } from "@/lib/supabase/db-types";
-import { CategoryRow, CategoryNode } from "@/lib/types";
+import { buildTree } from "@/lib/catalog";
+import { CategoryNode, CategoryRow } from "@/lib/types";
 
 function findNode(nodes: CategoryNode[], id: string): CategoryNode | undefined {
   for (const n of nodes) {
@@ -15,27 +16,6 @@ function findNode(nodes: CategoryNode[], id: string): CategoryNode | undefined {
     const r = findNode(n.children, id);
     if (r) return r;
   }
-}
-
-function buildTree(rows: CategoryRow[]): CategoryNode[] {
-  const map = new Map<string, CategoryNode>();
-  const roots: CategoryNode[] = [];
-  for (const row of rows) {
-    map.set(row.id, {
-      id: row.id, parentId: row.parent_id, slug: row.slug, name: row.name,
-      shortName: row.short_name, intro: row.intro,
-      description: Array.isArray(row.description) ? row.description : [],
-      heroImage: row.hero_image, metaDescription: row.meta_description,
-      sortOrder: row.sort_order, depth: row.depth,
-      pathIds: row.path_ids, pathSlugs: row.path_slugs, pathNames: row.path_names,
-      children: [],
-    });
-  }
-  for (const node of Array.from(map.values())) {
-    if (!node.parentId) roots.push(node);
-    else map.get(node.parentId)?.children.push(node);
-  }
-  return roots;
 }
 
 type Row = DbProduct & { category_name: string; category_path: string[] };

@@ -1,6 +1,6 @@
 // Shared by server pages and client controls, so it must not import anything
 // server-only (the Supabase query module included).
-import { CategoryNode } from "./types";
+import { CategoryNode, CategoryRow } from "./types";
 
 export type ProductSort = "recommended" | "name" | "newest";
 export const PRODUCT_SORTS: readonly ProductSort[] = ["recommended", "name", "newest"];
@@ -10,6 +10,45 @@ export const SORT_LABELS: Record<ProductSort, string> = {
   newest: "Newest",
 };
 export const LISTING_PAGE_SIZE = 24;
+
+/** Build the nested category tree from the flat get_category_tree() rows. */
+export function buildTree(rows: CategoryRow[]): CategoryNode[] {
+  const map = new Map<string, CategoryNode>();
+  const roots: CategoryNode[] = [];
+
+  // get_category_tree() returns rows by slug path; siblings follow the admin's
+  // sort order, and ties keep that slug order (sort is stable).
+  for (const row of [...rows].sort((a, b) => a.sort_order - b.sort_order)) {
+    map.set(row.id, {
+      id: row.id,
+      parentId: row.parent_id,
+      slug: row.slug,
+      name: row.name,
+      shortName: row.short_name,
+      intro: row.intro,
+      description: Array.isArray(row.description) ? row.description : [],
+      heroImage: row.hero_image,
+      metaDescription: row.meta_description,
+      sortOrder: row.sort_order,
+      depth: row.depth,
+      pathIds: row.path_ids,
+      pathSlugs: row.path_slugs,
+      pathNames: row.path_names,
+      children: [],
+    });
+  }
+
+  for (const node of Array.from(map.values())) {
+    if (node.parentId === null) {
+      roots.push(node);
+    } else {
+      const parent = map.get(node.parentId);
+      if (parent) parent.children.push(node);
+    }
+  }
+
+  return roots;
+}
 
 /** Product count for every category, including everything in its subcategories. */
 export function rollUpCounts(

@@ -5,48 +5,11 @@ import {
 } from "../types";
 import { DbProduct, DbSpecGroup, DbSpecRow, DbProductImage } from "./db-types";
 import { Service } from "../data/services";
-import { LISTING_PAGE_SIZE, ProductSort } from "../catalog";
+import { LISTING_PAGE_SIZE, ProductSort, buildTree } from "../catalog";
 
 // ---------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------
-
-/** Build a nested tree from the flat recursive query result */
-function buildTree(rows: CategoryRow[]): CategoryNode[] {
-  const map = new Map<string, CategoryNode>();
-  const roots: CategoryNode[] = [];
-
-  for (const row of rows) {
-    map.set(row.id, {
-      id: row.id,
-      parentId: row.parent_id,
-      slug: row.slug,
-      name: row.name,
-      shortName: row.short_name,
-      intro: row.intro,
-      description: Array.isArray(row.description) ? row.description : [],
-      heroImage: row.hero_image,
-      metaDescription: row.meta_description,
-      sortOrder: row.sort_order,
-      depth: row.depth,
-      pathIds: row.path_ids,
-      pathSlugs: row.path_slugs,
-      pathNames: row.path_names,
-      children: [],
-    });
-  }
-
-  for (const node of Array.from(map.values())) {
-    if (node.parentId === null) {
-      roots.push(node);
-    } else {
-      const parent = map.get(node.parentId);
-      if (parent) parent.children.push(node);
-    }
-  }
-
-  return roots;
-}
 
 function mapProduct(
   p: DbProduct,
