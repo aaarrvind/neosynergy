@@ -1,13 +1,14 @@
 "use client";
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, X, FileText, Phone, Mail, MapPin } from "lucide-react";
+import { FileText, Phone, Mail, MapPin } from "lucide-react";
 import { useCart } from "@/lib/cart-context";
 import { company } from "@/lib/data/company";
 import { Logo } from "./Logo";
 import { MegaMenu } from "./MegaMenu";
 import { SearchModal } from "./SearchModal";
+import { MobileNav } from "./MobileNav";
 import { CategoryNode } from "@/lib/types";
 
 const staticLinks = [
@@ -24,9 +25,12 @@ export function Header({ tree }: { tree: CategoryNode[] }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();
   const { totalCount, openDrawer } = useCart();
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  // Close the sheet after any navigation
+  useEffect(() => setMobileOpen(false), [pathname]);
 
   return (
-    <header className="sticky top-0 z-30 bg-white/85 text-graphite shadow-[0_1px_3px_rgba(0,0,0,0.08)] backdrop-blur-lg">
+    <header className={`sticky top-0 z-30 ${mobileOpen ? "bg-white" : "bg-white/85"} text-graphite shadow-[0_1px_3px_rgba(0,0,0,0.08)] backdrop-blur-lg`}>
       {/* Utility bar — real contact details, desktop only.
           Heights are explicit (36px + 64px) because the mega menu panel
           is positioned against the header's full height. */}
@@ -57,7 +61,8 @@ export function Header({ tree }: { tree: CategoryNode[] }) {
 
       {/* Main bar */}
       <div className="border-b border-steel-100/60">
-        <div className="mx-auto flex h-16 max-w-container items-center gap-6 px-6 lg:px-8">
+        {/* Desktop: 3-column grid so the nav sits at the true centre of the bar */}
+        <div className="mx-auto flex h-16 max-w-container items-center gap-6 px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
           <Link
             href="/"
             className="flex flex-shrink-0 items-center"
@@ -67,8 +72,7 @@ export function Header({ tree }: { tree: CategoryNode[] }) {
             <Logo variant="header" />
           </Link>
 
-          {/* Desktop nav — centred between the logo and the actions */}
-          <nav className="mx-auto hidden items-center gap-7 lg:flex">
+          <nav className="hidden items-center gap-7 lg:flex">
             {staticLinks.map((link) => {
               const active =
                 link.href === "/" ? pathname === "/" : pathname.startsWith(link.href);
@@ -89,13 +93,13 @@ export function Header({ tree }: { tree: CategoryNode[] }) {
             <MegaMenu tree={tree} active={pathname.startsWith("/products")} />
           </nav>
 
-          {/* Hairline between navigation and actions */}
-          <span aria-hidden className="hidden h-5 w-px bg-steel-200 lg:block" />
-
-          <div className="ml-auto flex items-center gap-2 lg:ml-0">
+          <div className="ml-auto flex items-center gap-2 lg:ml-0 lg:justify-self-end">
             <SearchModal />
             <button
-              onClick={openDrawer}
+              onClick={() => {
+                setMobileOpen(false);
+                openDrawer();
+              }}
               className="pressable relative inline-flex items-center gap-2 rounded bg-cyan px-5 py-2.5 text-sm font-semibold text-graphite hover:bg-cyan-deep hover:text-white"
               aria-label="Open quote request cart"
             >
@@ -108,79 +112,32 @@ export function Header({ tree }: { tree: CategoryNode[] }) {
               )}
             </button>
             <button
-              className="pressable inline-flex items-center justify-center rounded-md p-2 text-graphite lg:hidden"
+              type="button"
+              className="pressable -mr-2 inline-flex h-11 w-11 items-center justify-center rounded-md text-graphite lg:hidden"
               onClick={() => setMobileOpen((v) => !v)}
-              aria-label="Toggle menu"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
               aria-expanded={mobileOpen}
+              aria-controls="mobile-nav"
             >
-              {mobileOpen ? <X size={22} /> : <Menu size={22} />}
+              {/* Two bars that rotate into an X */}
+              <span aria-hidden className="relative block h-3.5 w-5">
+                <span
+                  className={`absolute left-0 h-0.5 w-5 rounded-full bg-current transition-[top,transform] duration-300 [transition-timing-function:var(--ease-out-strong)] ${
+                    mobileOpen ? "top-1.5 rotate-45" : "top-0.5"
+                  }`}
+                />
+                <span
+                  className={`absolute left-0 h-0.5 w-5 rounded-full bg-current transition-[top,transform] duration-300 [transition-timing-function:var(--ease-out-strong)] ${
+                    mobileOpen ? "top-1.5 -rotate-45" : "top-2.5"
+                  }`}
+                />
+              </span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Mobile nav */}
-      {mobileOpen && (
-        <nav className="menu-panel border-b border-steel-100 bg-white/95 px-6 py-5 backdrop-blur-lg lg:hidden">
-          <ul className="flex flex-col gap-3">
-            {staticLinks.map((link) => (
-              <li key={link.href}>
-                <Link
-                  href={link.href}
-                  onClick={() => setMobileOpen(false)}
-                  className="block font-display text-base text-graphite/90 hover:text-cyan-deep"
-                >
-                  {link.label}
-                </Link>
-              </li>
-            ))}
-            <li>
-              <Link
-                href="/products"
-                onClick={() => setMobileOpen(false)}
-                className="block font-display text-base text-graphite/90 hover:text-cyan-deep"
-              >
-                PRODUCTS
-              </Link>
-            </li>
-            {/* Mobile category tree */}
-            {tree.map((node) => (
-              <li key={node.id} className="ml-3">
-                <Link
-                  href={`/products/${node.pathSlugs.join("/")}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="block py-1 text-sm text-graphite/60 hover:text-cyan-deep"
-                >
-                  {node.name}
-                </Link>
-                {node.children.map((child) => (
-                  <Link
-                    key={child.id}
-                    href={`/products/${child.pathSlugs.join("/")}`}
-                    onClick={() => setMobileOpen(false)}
-                    className="ml-3 block py-1 text-sm text-graphite/45 hover:text-cyan-deep"
-                  >
-                    — {child.name}
-                  </Link>
-                ))}
-              </li>
-            ))}
-          </ul>
-
-          {/* Contact details — the utility bar is desktop-only, so surface
-              them here for mobile visitors */}
-          <div className="mt-5 flex flex-col gap-2.5 border-t border-steel-100 pt-5 text-sm">
-            <a href={telHref} className="flex items-center gap-2 text-graphite/60 hover:text-graphite">
-              <Phone size={14} strokeWidth={1.75} />
-              {company.phones[0]}
-            </a>
-            <a href={mailHref} className="flex items-center gap-2 text-graphite/60 hover:text-graphite">
-              <Mail size={14} strokeWidth={1.75} />
-              {company.emails[0]}
-            </a>
-          </div>
-        </nav>
-      )}
+      <MobileNav open={mobileOpen} onClose={closeMobile} tree={tree} pathname={pathname} />
     </header>
   );
 }

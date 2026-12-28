@@ -1,71 +1,43 @@
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowRight, Package, Wrench, Headphones } from "lucide-react";
+import { ArrowRight, ArrowUpRight } from "lucide-react";
 import { Container } from "@/components/Container";
-import { ServiceIcon } from "@/components/ServiceIcon";
 import { ProductCard } from "@/components/ProductCard";
-import { HeroCarousel, HeroSlide } from "@/components/HeroCarousel";
-import { Eyebrow } from "@/components/Eyebrow";
-import { getCategoryTree, getServices, getFeaturedProducts } from "@/lib/supabase/queries";
+import { getCategoryTree, getServices, getFeaturedProducts, flattenTree } from "@/lib/supabase/queries";
 
 /** Fills the four-column grid below. */
 const FEATURED_LIMIT = 4;
 
-// Hero carousel — one slide per capability area. All copy is drawn from the
-// company profile / services; no invented figures.
-const heroSlides: HeroSlide[] = [
-  {
-    key: "machine-tools",
-    image: "/images/hero-robot-sparks.jpg",
-    headlineTop: "Building machines",
-    headlineAccent: "for a better tomorrow.",
-    subcopy:
-      "We supply, install, commission, and maintain machine tools, automation, and cutting tools across the UAE and wider GCC — one accountable partner, from specification to production.",
-  },
-  {
-    key: "automation",
-    image: "/images/hero-sparks.jpg",
-    headlineTop: "Robotic cells,",
-    headlineAccent: "built around your line.",
-    subcopy:
-      "From single robot arms to complete automated welding, loading, and pack-stacking lines — supplied with GSK controls, drives, and end-of-arm tooling, configured for your cycle time.",
-  },
-  {
-    key: "retrofitting",
-    image: "/images/hero-lathe-closeup.jpg",
-    headlineTop: "New control on",
-    headlineAccent: "the machines you own.",
-    subcopy:
-      "We retrofit existing lathes, mills, grinders, and machining centres with current-generation GSK controls, drives, and servo motors — extending asset life and sharpening accuracy.",
-  },
-  {
-    key: "special-purpose",
-    image: "/images/hero-milling.jpg",
-    headlineTop: "Engineered for",
-    headlineAccent: "your exact process.",
-    subcopy:
-      "When a standard machine can't meet your process, our engineering partner Synergy International designs and builds purpose-built machinery for steel, aluminium, aviation, and beyond.",
-  },
+// Hero fact strip — capabilities from the company profile; no invented figures.
+const heroFacts = [
+  { label: "Supply", value: "Machine tools, automation & cutting tools" },
+  { label: "Install", value: "Commissioned by our own engineers" },
+  { label: "Retrofit", value: "GSK controls, drives & servo motors" },
+  { label: "Coverage", value: "UAE and the wider GCC" },
 ];
 
-// What you can expect — factual value props from the company profile
-const valueProps = [
-  {
-    icon: Package,
-    title: "Complete portfolio",
-    body: "Machine tools, automation, cutting tools, and accessories from a single supplier across the UAE and GCC.",
-  },
-  {
-    icon: Wrench,
-    title: "Turnkey delivery",
-    body: "Supply, installation, commissioning, and maintenance handled by one accountable team — from spec to production.",
-  },
-  {
-    icon: Headphones,
-    title: "Service & retrofit",
-    body: "On-site support and GSK control retrofits that extend the working life and accuracy of your machines.",
-  },
-];
+// Large-format photos for the range tiles. These win over the admin hero
+// image because the tiles need ~1200px photography; other top-level
+// categories fall back to their admin image.
+const RANGE_IMAGE: Record<string, string> = {
+  machines: "/images/hero-lathe-closeup.jpg",
+  accessories: "/images/hero-sparks.jpg",
+};
+
+const SECTORS = ["Steel", "Aluminium", "Aviation", "Fibreglass", "Mining"];
+
+/** Small uppercase label used to open each section. */
+function Label({ children, dark = false }: { children: string; dark?: boolean }) {
+  return (
+    <p
+      className={`text-[11px] font-semibold uppercase tracking-[0.22em] ${
+        dark ? "text-white/45" : "text-graphite/45"
+      }`}
+    >
+      {children}
+    </p>
+  );
+}
 
 export default async function HomePage() {
   const [tree, services, featuredProducts] = await Promise.all([
@@ -73,109 +45,197 @@ export default async function HomePage() {
     getServices(),
     getFeaturedProducts(FEATURED_LIMIT),
   ]);
+  const allCategories = flattenTree(tree);
 
   return (
     <>
-      {/* Hero */}
-      <HeroCarousel slides={heroSlides} />
+      {/* ── Hero ─────────────────────────────────────────────── */}
+      <section className="relative isolate overflow-hidden bg-graphite text-white">
+        <Image
+          src="/images/hero-robot-sparks.jpg"
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          className="-z-10 object-cover object-[70%_center]"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-graphite/95 via-graphite/65 via-40% to-transparent to-80%"
+        />
+        <div
+          aria-hidden
+          className="absolute inset-x-0 bottom-0 -z-10 h-2/5 bg-gradient-to-t from-graphite/90 to-transparent"
+        />
 
-      {/* What you can expect
-      <section className="border-b border-steel-100 py-16 lg:py-20">
-        <Container>
-          <div className="grid gap-10 sm:grid-cols-3 sm:gap-8">
-            {valueProps.map(({ icon: Icon, title, body }) => (
-              <div key={title}>
-                <Icon size={26} strokeWidth={1.75} className="text-cyan-deep" />
-                <h3 className="mt-4 font-display text-lg font-semibold text-graphite">
-                  {title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-graphite/60">{body}</p>
+        <Container className="flex min-h-[calc(100svh-6.25rem)] flex-col justify-end pb-10 pt-24 lg:min-h-[44rem]">
+          <div className="max-w-3xl">
+            <h1 className="mt-6 font-display text-[2.75rem] font-semibold leading-[1.02] tracking-[-0.03em] sm:text-6xl lg:text-[5.25rem]">
+              Building machines
+              <br />
+              <span className="text-white/55">for a better tomorrow.</span>
+            </h1>
+            <p className="mt-7 max-w-xl text-base leading-relaxed text-white/70 sm:text-lg">
+              We supply, install, commission, and maintain machine tools, automation,
+              and cutting tools — one accountable partner, from specification to
+              production.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-8 gap-y-4">
+              <Link
+                href="/products"
+                className="arrow-link pressable inline-flex items-center gap-2.5 rounded bg-cyan px-6 py-3.5 text-sm font-semibold text-graphite hover:bg-white"
+              >
+                Explore the range <ArrowRight size={16} className="arrow-icon" />
+              </Link>
+              <Link
+                href="/quote"
+                className="arrow-link inline-flex items-center gap-2 border-b border-white/30 pb-1 text-sm font-semibold text-white transition-colors hover:border-white"
+              >
+                Request a quote <ArrowUpRight size={15} className="arrow-icon" />
+              </Link>
+            </div>
+          </div>
+
+          {/* Fact strip */}
+          <dl className="mt-16 grid grid-cols-2 border-t border-white/15 lg:mt-20 lg:grid-cols-4">
+            {heroFacts.map((f, i) => (
+              <div
+                key={f.label}
+                className={`py-5 pr-4 lg:pr-6 ${i > 0 ? "lg:border-l lg:border-white/15 lg:pl-6" : ""} ${
+                  i % 2 === 1 ? "border-l border-white/15 pl-4" : ""
+                } ${i >= 2 ? "border-t border-white/15 lg:border-t-0" : ""}`}
+              >
+                <dt className="text-[11px] font-semibold uppercase tracking-[0.22em] text-white/45">
+                  {f.label}
+                </dt>
+                <dd className="mt-2 text-sm font-medium leading-snug text-white/90">{f.value}</dd>
               </div>
             ))}
+          </dl>
+        </Container>
+      </section>
+
+      {/* ── Statement ────────────────────────────────────────── */}
+      <section className="py-16 sm:py-24 lg:py-20">
+        <Container>
+          <div className="max-w-5xl">
+              <p className="font-display text-3xl font-semibold leading-[1.15] tracking-[-0.02em] text-graphite sm:text-4xl lg:text-[2.85rem]">
+                A Dubai machinery trading and production company.{" "}
+                <span className="text-graphite/35">
+                  We source, customise, install and maintain the machines industry runs on —
+                  built for long service life, not just delivery day.
+                </span>
+              </p>
+              <Link
+                href="/about"
+                className="arrow-link mt-10 inline-flex items-center gap-2 border-b border-graphite/25 pb-1 text-sm font-semibold text-graphite transition-colors hover:border-graphite"
+              >
+                About the company <ArrowRight size={15} className="arrow-icon" />
+              </Link>
           </div>
         </Container>
-      </section> */}
+      </section>
 
-      {/* Product categories */}
-      {/* <section className="py-20 lg:py-24">
+      {/* ── The range ────────────────────────────────────────── */}
+      <section className="pb-16 sm:pb-24 lg:pb-32">
         <Container>
-          <div className="flex flex-wrap items-end justify-between gap-4">
+          <div className="flex flex-wrap items-end justify-between gap-6 border-t border-steel-200 pt-8">
             <div>
-              <Eyebrow label="Product portfolio" className="text-cyan-deep" />
-              <h2 className="mt-3 font-display text-3xl font-bold text-graphite sm:text-4xl">
-                Browse by category
+              <h2 className="mt-4 font-display text-3xl font-semibold tracking-[-0.02em] text-graphite sm:text-[2.6rem]">
+                Machines and the tooling around them.
               </h2>
             </div>
             <Link
               href="/products"
-              className="arrow-link pressable inline-flex items-center gap-2 text-sm font-semibold text-cyan-deep hover:text-graphite"
+              className="arrow-link inline-flex items-center gap-2 text-sm font-semibold text-graphite/70 hover:text-graphite"
             >
-              View all products <ArrowRight size={16} className="arrow-icon" />
+              Full catalogue <ArrowRight size={15} className="arrow-icon" />
             </Link>
           </div>
 
-          <div className="mt-10 grid gap-6 sm:grid-cols-2">
-            {tree.map((node) => (
-              <Link
-                key={node.id}
-                href={`/products/${node.pathSlugs.join("/")}`}
-                className="zoom arrow-link relative flex aspect-[16/10] flex-col justify-end overflow-hidden rounded-lg"
-              >
-                {node.heroImage && (
-                  <Image
-                    src={node.heroImage}
-                    alt={node.name}
-                    fill
-                    className="zoom-img object-cover"
-                    sizes="(min-width: 640px) 50vw, 100vw"
-                  />
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-graphite via-graphite/45 to-transparent" />
-                <div className="relative z-10 p-6">
-                  <h3 className="font-display text-xl font-semibold text-white">
-                    {node.name}
-                  </h3>
-                  <p className="mt-1 max-w-md text-sm text-white/70">{node.intro}</p>
-                  <span className="mt-3 inline-flex items-center gap-1.5 text-sm font-semibold text-white">
-                    Explore {node.shortName || node.name}
-                    <ArrowRight size={15} className="arrow-icon text-cyan" />
-                  </span>
+          <div className="mt-10 grid gap-12 sm:mt-12 lg:grid-cols-2 lg:gap-10">
+            {tree.map((node) => {
+              const href = `/products/${node.pathSlugs.join("/")}`;
+              const image = RANGE_IMAGE[node.slug] || node.heroImage;
+              return (
+                <div key={node.id}>
+                  <Link
+                    href={href}
+                    className="zoom arrow-link group relative flex aspect-[16/10] items-end overflow-hidden rounded-sm bg-graphite"
+                  >
+                    {image && (
+                      <Image
+                        src={image}
+                        alt=""
+                        fill
+                        sizes="(min-width: 1024px) 50vw, 100vw"
+                        className="zoom-img object-cover"
+                      />
+                    )}
+                    <div
+                      aria-hidden
+                      className="absolute inset-0 bg-gradient-to-t from-graphite/85 via-graphite/20 to-transparent"
+                    />
+                    <div className="relative flex w-full items-end justify-between gap-4 p-6 lg:p-8">
+                      <h3 className="font-display text-3xl font-semibold tracking-[-0.02em] text-white lg:text-4xl">
+                        {node.name}
+                      </h3>
+                      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-white ring-1 ring-white/25 backdrop-blur transition-colors group-hover:bg-cyan group-hover:text-graphite group-hover:ring-cyan">
+                        <ArrowUpRight size={18} className="arrow-icon" />
+                      </span>
+                    </div>
+                  </Link>
+
+                  {node.children.length > 0 && (
+                    <ul className="mt-2 grid grid-cols-2 gap-x-5 sm:gap-x-8">
+                      {node.children.map((child) => (
+                        <li key={child.id} className="border-b border-steel-100">
+                          <Link
+                            href={`/products/${child.pathSlugs.join("/")}`}
+                            className="arrow-link flex items-center justify-between gap-3 py-3.5 text-sm text-graphite/75 sm:text-[15px] transition-colors hover:text-graphite"
+                          >
+                            {child.name.trim()}
+                            <ArrowRight size={14} className="arrow-icon flex-shrink-0 text-graphite/30" />
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
-              </Link>
-            ))}
+              );
+            })}
           </div>
         </Container>
-      </section> */}
+      </section>
 
-      {/* Featured products — curated in the admin panel (products → Featured).
-          The whole section is dropped when nothing is marked featured, so the
-          homepage never shows a heading above an empty grid. */}
+      {/* ── Featured machines ────────────────────────────────── */}
+      {/* Curated in the admin panel (products → Featured). The section is
+          dropped when nothing is featured, so it never shows an empty grid. */}
       {featuredProducts.length > 0 && (
-        <section className="bg-steel-50 py-20 lg:py-24">
+        <section className="bg-steel-50 py-16 sm:py-24 lg:py-28">
           <Container>
-            <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <Eyebrow label="Stock & popular models" className="text-cyan-deep" />
-                <h2 className="mt-3 font-display text-3xl font-bold text-graphite sm:text-4xl">
-                  Featured machines
+                <Label>Featured</Label>
+                <h2 className="mt-4 font-display text-3xl font-semibold tracking-[-0.02em] text-graphite sm:text-[2.6rem]">
+                  In stock and in demand.
                 </h2>
               </div>
               <Link
                 href="/products"
-                className="arrow-link pressable inline-flex items-center gap-2 text-sm font-semibold text-cyan-deep hover:text-graphite"
+                className="arrow-link inline-flex items-center gap-2 text-sm font-semibold text-graphite/70 hover:text-graphite"
               >
-                All machines <ArrowRight size={16} className="arrow-icon" />
+                All machines <ArrowRight size={15} className="arrow-icon" />
               </Link>
             </div>
 
-            <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+            {/* Phones: swipeable strip (next card peeks in); sm+: grid */}
+            <div className="-mx-6 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto scroll-px-6 px-6 pb-2 [scrollbar-width:none] sm:mx-0 sm:mt-12 sm:grid sm:grid-cols-2 sm:gap-6 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {featuredProducts.map((product) => {
-                const cat = tree
-                  .flatMap((n) => [n, ...n.children, ...n.children.flatMap((c) => c.children)])
-                  .find((n) => n.id === product.categoryId);
+                const cat = allCategories.find((n) => n.id === product.categoryId);
                 return (
+                  <div key={product.slug} className="flex w-[78%] flex-shrink-0 snap-start sm:w-auto [&>*]:w-full">
                   <ProductCard
-                    key={product.slug}
                     name={product.name}
                     description={product.tagline}
                     image={product.image}
@@ -184,6 +244,7 @@ export default async function HomePage() {
                     categoryName={cat?.name ?? product.categorySlug}
                     variants={product.variants}
                   />
+                  </div>
                 );
               })}
             </div>
@@ -191,112 +252,79 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Services */}
-      <section className="py-20 lg:py-24">
+      {/* ── What we do ───────────────────────────────────────── */}
+      <section className="bg-graphite py-16 text-white sm:py-24 lg:py-32">
         <Container>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h2 className="mt-3 font-display text-3xl font-bold text-graphite sm:text-4xl">
-                What we do
+          <div className="grid gap-12 lg:grid-cols-[22rem_1fr] lg:gap-20">
+            <div className="lg:sticky lg:top-28 lg:self-start">
+              <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] sm:text-[2.6rem]">
+                From the first spec to years of service.
               </h2>
-            </div>
-            <Link
-              href="/services"
-              className="arrow-link pressable inline-flex items-center gap-2 text-sm font-semibold text-cyan-deep hover:text-graphite"
-            >
-              All services <ArrowRight size={16} className="arrow-icon" />
-            </Link>
-          </div>
-
-          <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-steel-100 bg-steel-100 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <div
-                key={service.slug}
-                className="flex gap-4 bg-white p-6 transition-colors hover:bg-steel-50"
+              <Link
+                href="/services"
+                className="arrow-link mt-8 inline-flex items-center gap-2 border-b border-white/30 pb-1 text-sm font-semibold transition-colors hover:border-white"
               >
-                <div className="mt-0.5 flex-shrink-0 text-cyan-deep">
-                  <ServiceIcon name={service.icon} size={24} />
-                </div>
-                <div>
-                  <h3 className="font-display text-base font-semibold text-graphite">
-                    {service.name}
-                  </h3>
-                  <p className="mt-1.5 text-sm leading-relaxed text-graphite/60">
-                    {service.shortDescription}
-                  </p>
-                </div>
-              </div>
-            ))}
+                All services <ArrowRight size={15} className="arrow-icon" />
+              </Link>
+            </div>
+
+            <ol className="border-t border-white/15">
+              {services.map((service, i) => (
+                <li
+                  key={service.slug}
+                  className="grid gap-2 border-b border-white/15 py-5 sm:grid-cols-[3.5rem_1fr] sm:gap-6 sm:py-7"
+                >
+                  <span className="font-mono text-xs text-cyan sm:pt-1.5">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <div>
+                    <h3 className="font-display text-xl font-semibold tracking-[-0.01em] sm:text-2xl">
+                      {service.name}
+                    </h3>
+                    <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-white/55">
+                      {service.shortDescription}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
           </div>
         </Container>
       </section>
 
-      {/* Who we are */}
-      <section className="bg-steel-50 py-20 lg:py-24">
+      {/* ── Special-purpose machinery ────────────────────────── */}
+      <section className="py-16 sm:py-24 lg:py-20">
         <Container>
-          <div className="grid gap-12 lg:grid-cols-2 lg:items-center">
-            <div className="relative aspect-[4/3] overflow-hidden rounded-lg">
+          <div className="grid gap-12 lg:grid-cols-[1.15fr_1fr] lg:items-center lg:gap-20">
+            <div className="relative aspect-[4/3] overflow-hidden rounded-sm">
               <Image
                 src="/images/hero-handson.jpg"
                 alt="Technician working on a sheet-metal bending machine"
                 fill
                 className="object-cover"
-                sizes="(min-width: 1024px) 50vw, 100vw"
+                sizes="(min-width: 1024px) 55vw, 100vw"
               />
             </div>
             <div>
-              <Eyebrow label="Our company" className="text-cyan-deep" />
-              <h2 className="mt-3 font-display text-3xl font-bold leading-tight text-graphite sm:text-4xl">
-                One partner, from specification to production.
+              <h2 className="mt-4 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-graphite sm:text-[2.6rem]">
+                When a standard machine won&rsquo;t do.
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-graphite/70">
-                Neo Synergy Machinery Trading is a Dubai-based machinery trading and
-                production company. We supply and customise machine tools, automation,
-                and accessories for the industrial sector — installed, commissioned, and
-                maintained by our own team, with a focus on sustainability and long
-                service life.
+              <p className="mt-6 text-base leading-relaxed text-graphite/65">
+                Our design and engineering partner, Synergy International, builds
+                special-purpose machinery around your process — and upgrades existing
+                equipment for higher efficiency, lower operating cost, and lower power
+                consumption.
               </p>
-              <p className="mt-4 text-base leading-relaxed text-graphite/70">
-                Through our engineering partner Synergy International, we also design and
-                build special-purpose machinery for the steel, aluminium, aviation, and
-                mining sectors.
-              </p>
+              <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-t border-steel-200 pt-6 text-sm font-medium text-graphite/70">
+                {SECTORS.map((s) => (
+                  <li key={s}>{s}</li>
+                ))}
+              </ul>
               <Link
-                href="/about"
-                className="pressable mt-7 inline-flex items-center gap-2 rounded border border-graphite/20 px-5 py-2.5 text-sm font-semibold text-graphite hover:border-graphite hover:bg-graphite hover:text-white"
+                href="/contact?enquiry=Special-purpose%20machinery"
+                className="arrow-link pressable mt-10 inline-flex items-center gap-2.5 rounded bg-graphite px-6 py-3.5 text-sm font-semibold text-white hover:bg-cyan hover:text-graphite"
               >
-                More about Neo Synergy <ArrowRight size={16} />
-              </Link>
-            </div>
-          </div>
-        </Container>
-      </section>
-
-      {/* CTA */}
-      <section className="bg-transparent py-20 text-graphite lg:py-24">
-        <Container>
-          <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
-            <div>
-              <h2 className="mt-3 font-display text-3xl font-bold sm:text-4xl">
-                Ready to get a quotation?
-              </h2>
-              <p className="mt-4 max-w-xl text-graphite/70">
-                Add the machines and accessories you need to your quote request, and our
-                team will respond with pricing, availability, and lead times.
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link
-                href="/quote"
-                className="pressable inline-flex items-center rounded bg-cyan px-6 py-3 text-sm font-semibold text-graphite hover:bg-cyan-deep hover:text-white"
-              >
-                Request a quote
-              </Link>
-              <Link
-                href="/contact"
-                className="pressable inline-flex items-center rounded border border-graphite/40 px-6 py-3 text-sm font-semibold text-graphite hover:bg-graphite hover:text-white"
-              >
-                Talk to our team
+                Discuss a project <ArrowRight size={16} className="arrow-icon" />
               </Link>
             </div>
           </div>

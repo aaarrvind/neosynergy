@@ -65,17 +65,7 @@ export function SearchModal() {
 
   return (
     <>
-      {/* Trigger button */}
-      <button
-        onClick={() => setOpen(true)}
-        className="pressable flex items-center gap-2 rounded-md border border-steel-200 px-4 py-2.5 text-sm text-graphite/60 hover:border-cyan hover:text-graphite sm:w-64 lg:w-72"
-        aria-label="Search"
-      >
-        <Search size={16} className="flex-shrink-0" />
-        <span className="hidden sm:inline text-sm">Search products…</span>
-        <kbd className="ml-auto hidden sm:inline text-[10px] border border-steel-200 text-graphite/45 rounded px-1.5 py-0.5 font-mono">⌘K</kbd>
-      </button>
-
+      {/* No trigger here: opened by ⌘K or an "open-search" event (OpenSearchButton) */}
       {/* Overlay */}
       {open && (
         <div className="fixed inset-0 z-50 flex items-start justify-center px-4 pt-[14vh]">

@@ -7,16 +7,16 @@ import { Logo } from "./Logo";
 export function Footer({ tree }: { tree: CategoryNode[] }) {
   return (
     <footer className="bg-graphite text-white/80">
-      <div className="mx-auto max-w-container px-6 py-5 lg:px-8">
-        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
-          <div>
+      <div className="mx-auto max-w-container px-6 pb-8 pt-12 sm:pt-16 lg:px-8 lg:pt-20">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4">
+          <div className="col-span-2 lg:col-span-1">
             <Logo variant="footer" />
             {/* <p className="mt-4 text-sm leading-relaxed text-white/60">{company.intro}</p> */}
           </div>
 
           <div>
-            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-spark mb-4">Products</h3>
-            <ul className="flex flex-col gap-1.5 text-sm">
+            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-white/40 mb-5">Products</h3>
+            <ul className="flex flex-col gap-2.5 text-sm">
               {tree.map(node => (
                 <li key={node.id}>
                   <Link href={`/products/${node.pathSlugs.join("/")}`} className="hover:text-cyan">
@@ -28,8 +28,8 @@ export function Footer({ tree }: { tree: CategoryNode[] }) {
           </div>
 
           <div>
-            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-spark mb-4">Company</h3>
-            <ul className="flex flex-col gap-1.5 text-sm">
+            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-white/40 mb-5">Company</h3>
+            <ul className="flex flex-col gap-2.5 text-sm">
               <li><Link href="/about" className="hover:text-cyan">About & team</Link></li>
               <li><Link href="/services" className="hover:text-cyan">Services</Link></li>
               <li><Link href="/quote" className="hover:text-cyan">Request a quote</Link></li>
@@ -37,8 +37,8 @@ export function Footer({ tree }: { tree: CategoryNode[] }) {
             </ul>
           </div>
 
-          <div>
-            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-spark mb-4">Contact</h3>
+          <div className="col-span-2 lg:col-span-1">
+            <h3 className="font-display text-sm uppercase tracking-[0.2em] text-white/40 mb-5">Contact</h3>
             <ul className="flex flex-col gap-3 text-sm">
               <li className="flex items-start gap-2">
                 <MapPin size={15} className="mt-0.5 flex-shrink-0 text-cyan" />
@@ -59,7 +59,7 @@ export function Footer({ tree }: { tree: CategoryNode[] }) {
             </ul>
           </div>
         </div>
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/10 pt-6 text-xs text-white/30">
+        <div className="mt-12 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 border-t border-white/10 pt-6 lg:mt-16 text-xs text-white/30">
           <p>
             © {new Date().getFullYear()} {company.name}. All rights reserved.
           </p>
