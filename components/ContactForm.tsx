@@ -42,7 +42,6 @@ export function ContactForm({ defaultMessage = "" }: { defaultMessage?: string }
       }
 
       setStatus("success");
-      e.currentTarget.reset();
     } catch (err) {
       setStatus("error");
       setErrorMessage(
